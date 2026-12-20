@@ -51,6 +51,14 @@ app.post('/v1/check',async(c,next)=>{
   return new Response(JSON.stringify(quote),{status:402,headers:{'Content-Type':'application/json','Cache-Control':'no-store',
    'Payment-Required':btoa(JSON.stringify(quote)),'Access-Control-Expose-Headers':'Payment-Required, Payment-Response'}});
  }
+ try {
+  const payment=JSON.parse(atob(c.req.header('payment-signature')));
+  if(payment?.x402Version!==2 || payment?.accepted?.scheme!=='exact' ||
+     payment?.accepted?.network!=='eip155:8453' || !payment.payload ||
+     typeof payment.payload!=='object' || Array.isArray(payment.payload)) throw new Error();
+ } catch {
+  return c.json({error:'Invalid payment signature format'},400,{'Cache-Control':'no-store'});
+ }
  try {c.set('result',checkProration(await c.req.json()))} catch(e) {return c.json({error:e.message},400)}
  const response=await pay(c,next);
  if(response?.status===402 && response.headers.has('payment-required')) {
