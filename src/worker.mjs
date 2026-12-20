@@ -19,7 +19,27 @@ app.get('/',c=>c.html(`<!doctype html><html lang="en"><meta charset="utf-8"><tit
 <p><a href="/example">Example request and result</a> · <a href="/.well-known/paycheck.json">Payment information</a> · <a href="/llms.txt">API instructions</a></p>
 <p>For a C$300 scoped invoice reconciliation review, email <a href="mailto:jeremy@jeremycarter.ca">jeremy@jeremycarter.ca</a>.</p></main></html>`));
 app.get('/example',c=>c.json({request:example,result:checkProration(example)}));
-app.get('/llms.txt',c=>c.text('Invoice Proration Check\nPOST JSON to /v1/check. Price 0.10 USDC on Base via x402 V2.\nSee /example for request and result.\nDates are UTC calendar days, end exclusive. Money is an integer minor-unit string.\n'));
+app.get('/openapi.json',c=>c.json({
+ openapi:'3.1.0',info:{title:'Invoice Proration Check',version:'1.0.0'},
+ paths:{'/v1/check':{post:{operationId:'checkInvoiceProration',
+  description:'Compare billed minor units with day-weighted full-period prices. End date is exclusive.',
+  'x-payment-info':{protocols:[{x402:{}}],price:{mode:'fixed',currency:'USD',amount:'0.10'}},
+  requestBody:{required:true,content:{'application/json':{schema:{type:'object',
+   required:['currency','start','end','billedMinor','changes'],properties:{
+    currency:{type:'string',enum:['CAD','USD','EUR','GBP']},start:{type:'string',format:'date'},
+    end:{type:'string',format:'date'},billedMinor:{type:'string',pattern:'^(0|[1-9][0-9]{0,12})$'},
+    changes:{type:'array',minItems:1,maxItems:100,items:{type:'object',required:['at','periodPriceMinor'],
+     properties:{at:{type:'string',format:'date'},periodPriceMinor:{type:'string'}}}}
+  }},example}}},
+  responses:{'200':{description:'Expected amount, billed amount and signed difference'},
+   '400':{description:'Invalid input'},'402':{description:'Payment required'}}}}}
+}));
+app.get('/.well-known/x402',c=>c.json({x402Version:2,name:'Invoice Proration Check',resources:[{
+ url:new URL('/v1/check',c.req.url).href,method:'POST',network:'eip155:8453',price_usdc:'0.10',
+ description:'Check day-weighted invoice proration',example_url:new URL('/example',c.req.url).href,probe_body:example
+}]}));
+
+app.get('/llms.txt',c=>c.text('Invoice Proration Check\nPOST JSON to /v1/check. Price 0.10 USDC on Base via x402 V2.\nSee /example for request and result and /openapi.json for the schema.\nDates are UTC calendar days, end exclusive. Money is an integer minor-unit string.\n'));
 app.get('/.well-known/paycheck.json',c=>c.json({payTo:[recipient],requests:{'/v1/check':{method:'POST',headers:{'Content-Type':'application/json'},body:example}}}));
 app.get('/v1/check',c=>c.json({method:'POST',price:'0.10 USDC',network:'eip155:8453',example:'/example'}));
 app.use('/v1/check',bodyLimit({maxSize:32768}));
