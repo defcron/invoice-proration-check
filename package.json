@@ -1,0 +1,16 @@
+{
+  "name": "invoice-proration-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test src/*.test.mjs",
+    "build": "esbuild src/worker.mjs --bundle --platform=browser --format=esm --conditions=workerd,worker,browser --outfile=dist/_worker.js --alias:url=node:url --external:node:url"
+  },
+  "dependencies": {
+    "@x402/core": "2.30.0",
+    "@x402/evm": "2.30.0",
+    "@x402/hono": "2.30.0",
+    "hono": "4.13.7"
+  },
+  "devDependencies": {"esbuild": "0.28.2"}
+}

@@ -1,0 +1,4 @@
+name = "invoice-proration-check"
+compatibility_date = "2026-12-19"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "./dist"
